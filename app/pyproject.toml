@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "doorbell-sounds"
+version = "2.0.0"
+description = "Change the button sound of a Reolink D340W running the verified-audio firmware: CLI, web UI, schedules, MQTT/Home Assistant"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "reolink_aio==0.21.18",
+  "aiohttp>=3.9",
+  "PyYAML>=6",
+  "imageio-ffmpeg>=0.5",
+  "aiomqtt>=2.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-asyncio>=0.23", "pytest-aiohttp>=1.0"]
+
+[project.scripts]
+doorbell-sounds = "doorbellsounds.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+doorbellsounds = ["data/*.json", "web/*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

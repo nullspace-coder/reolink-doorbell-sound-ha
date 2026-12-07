@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doorbell Sounds</title>
+<link rel="stylesheet" href="static/style.css">
+<script src="static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="bell" aria-hidden="true">●</span> Doorbell Sounds</div>
+  <label class="picker">Doorbell <select id="doorbell"></select></label>
+  <span id="version" class="muted"></span>
+</header>
+
+<main>
+  <section class="card" id="now">
+    <div class="card-head">
+      <h2>Playing on the doorbell</h2>
+      <div class="row">
+        <button data-act="check">Check</button>
+        <button data-act="compatibility" class="ghost">Firmware check</button>
+      </div>
+    </div>
+    <div class="now-body">
+      <div>
+        <div id="active-name" class="big">—</div>
+        <div id="active-detail" class="muted small"></div>
+      </div>
+      <div id="busy" class="busy hidden">Working… don't press the doorbell</div>
+    </div>
+    <div class="row wrap">
+      <button data-act="builtin">Use built-in chime</button>
+      <button data-act="undo" id="undo-btn">Undo</button>
+      <button data-act="redo" id="redo-btn" class="ghost">Redo</button>
+      <label class="check"><input type="checkbox" id="dry-run"> Dry run (check only, change nothing)</label>
+    </div>
+    <div id="undo-hint" class="muted small"></div>
+    <div id="message" class="message hidden" role="status"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Add a sound</h2>
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="file">From a file</button>
+        <button class="tab" data-tab="tts">Text to speech</button>
+      </div>
+    </div>
+
+    <form id="add-file" class="tab-panel" data-panel="file">
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="audio/*,.adpcm">
+        <span id="drop-label">Drop an audio file here, or click to choose (MP3, WAV, FLAC, OGG, M4A…)</span>
+      </label>
+      <div class="grid">
+        <label>Name <input id="f-name" maxlength="64" required></label>
+        <label>Tags <input id="f-tags" placeholder="halloween, spooky"></label>
+      </div>
+      <details open>
+        <summary>Sound shaping</summary>
+        <div class="grid four">
+          <label>Start at (s) <input type="number" id="o-start" min="0" max="86400" step="0.1" value="0"></label>
+          <label>Length (s) <input type="number" id="o-duration" min="0.1" max="10" step="0.1" value="10"></label>
+          <label>Fade in (s) <input type="number" id="o-fade_in" min="0" max="5" step="0.05" value="0"></label>
+          <label>Fade out (s) <input type="number" id="o-fade_out" min="0" max="5" step="0.05" value="0.2"></label>
+          <label>Volume <select id="o-normalize">
+            <option value="off">As is</option><option value="peak">Normalise peaks</option>
+            <option value="loudness">Normalise loudness</option></select></label>
+          <label>Extra gain (dB) <input type="number" id="o-gain_db" min="-40" max="24" step="0.5" value="0"></label>
+          <label>EQ <select id="o-eq">
+            <option value="off">Off</option><option value="doorbell">Doorbell speaker</option>
+            <option value="voice">Voice</option><option value="bright">Bright</option></select></label>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="o-compress"> Compress</label>
+            <label class="check"><input type="checkbox" id="o-trim_silence"> Trim leading silence</label>
+          </div>
+        </div>
+      </details>
+      <div class="preview hidden" id="file-preview">
+        <canvas width="800" height="70"></canvas>
+        <audio controls></audio>
+        <span class="muted small"></span>
+      </div>
+      <div class="row">
+        <button type="button" id="file-preview-btn" class="ghost">Preview on doorbell audio</button>
+        <button type="submit">Save to library</button>
+        <button type="button" id="file-save-send">Save &amp; send to doorbell</button>
+      </div>
+    </form>
+
+    <form id="add-tts" class="tab-panel hidden" data-panel="tts">
+      <label>Text <textarea id="t-text" maxlength="300" rows="2" placeholder="Someone's at the door!"></textarea></label>
+      <div class="grid">
+        <label>Name <input id="t-name" maxlength="64"></label>
+        <label>Tags <input id="t-tags"></label>
+        <label>Voice <input id="t-voice" placeholder="engine default"></label>
+      </div>
+      <div class="preview hidden" id="tts-preview">
+        <canvas width="800" height="70"></canvas><audio controls></audio><span class="muted small"></span>
+      </div>
+      <div class="row">
+        <button type="button" id="tts-preview-btn" class="ghost">Preview</button>
+        <button type="submit">Save to library</button>
+        <span id="tts-engines" class="muted small"></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Sound library</h2>
+      <div class="row">
+        <input id="filter" placeholder="Filter by name or tag" class="filter">
+        <a class="button ghost" href="api/library/export.zip">Export</a>
+        <label class="button ghost">Import<input type="file" id="import" accept=".zip" hidden></label>
+      </div>
+    </div>
+    <div id="library" class="library"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Schedule</h2>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="sched-enabled"> Enabled</label>
+        <button id="sched-dry" class="ghost">What would change now?</button>
+        <button id="sched-run" class="ghost">Run now</button>
+      </div>
+    </div>
+    <div id="sched-summary" class="muted small"></div>
+    <details>
+      <summary>Edit rules (JSON)</summary>
+      <p class="muted small">Rules: <code>name</code>, <code>dates</code> "MM-DD..MM-DD", <code>weekdays</code>,
+        <code>time</code> "HH:MM..HH:MM", <code>sound</code> (or "builtin") or <code>tag</code> + <code>pick</code>
+        (daily/random/sequential), <code>priority</code>, <code>doorbells</code>. <code>default</code> applies when no rule matches.</p>
+      <textarea id="sched-json" rows="14" spellcheck="false"></textarea>
+      <div class="row"><button id="sched-save">Save schedule</button></div>
+    </details>
+  </section>
+
+  <section class="card two-col">
+    <div>
+      <h2>History</h2>
+      <ol id="history" class="list"></ol>
+    </div>
+    <div>
+      <h2>Backups</h2>
+      <ul id="backups" class="list"></ul>
+    </div>
+  </section>
+</main>
+<footer class="muted small">Unofficial tool. Uploads only to approved verified-audio firmware; every change is backed up and
+  verified byte-for-byte before it is selected.</footer>
+</body>
+</html>

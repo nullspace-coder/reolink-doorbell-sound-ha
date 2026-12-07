@@ -1,0 +1,10 @@
+reolink_aio==0.21.18
+aiohttp>=3.9
+PyYAML>=6
+imageio-ffmpeg>=0.5
+aiomqtt>=2.0
+
+[test]
+pytest>=8
+pytest-asyncio>=0.23
+pytest-aiohttp>=1.0
